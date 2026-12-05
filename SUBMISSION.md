@@ -2,7 +2,7 @@
 **Candidate Name:** Om Mishra
 **Institution & Roll Identifier:** Vellore Institute of Technology, Chennai | 23BAI1209
 **GitHub Repository Link:** https://github.com/OmMishra0717/Yubi-challenge-3-Market-Making-Tournament.git
-**Target Commit Hash:** 312e2cd05fb4bbe3f2f822a823a241b6eea340dc
+**Target Commit Hash:** cb248140fffcf7e99c9efeb20a0cfe01778c9b9c
 
 ## 1. Problem Definition
 Market makers earn bid-ask spread on uninformed flow while facing **adverse selection** (snipers hitting stale quotes after jumps), **toxic directional sweeps**, and **order-book spoofing**. Naive quoters accumulate toxic inventory and bleed PnL across regime shifts. We engineer an adaptive market maker that stays profitable in balanced flow while bounding inventory, latency, and adverse-selection losses under adversarial attacks, historical replay, and live tournaments.
