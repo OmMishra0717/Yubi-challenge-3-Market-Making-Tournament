@@ -1,7 +1,7 @@
-**Submission Header:** Problem 3 – Adversarial Market-Making Agent (Bonus Track: Yubi Market-Making Challenge)
-**Candidate Name:** Om Mishra
-**Institution & Roll Identifier:** Vellore Institute of Technology, Chennai | 23BAI1209
-**GitHub Repository Link:** https://github.com/OmMishra0717/Yubi-challenge-3-Market-Making-Tournament.git
+**Submission Header:** Problem 3 – Adversarial Market-Making Agent (Bonus Track: Yubi Market-Making Challenge)  
+**Candidate Name:** Om Mishra  
+**Institution & Roll Identifier:** Vellore Institute of Technology, Chennai | 23BAI1209  
+**GitHub Repository Link:** https://github.com/OmMishra0717/Yubi-challenge-3-Market-Making-Tournament.git  
 **Target Commit Hash:** cb248140fffcf7e99c9efeb20a0cfe01778c9b9c
 
 ## 1. Problem Definition
