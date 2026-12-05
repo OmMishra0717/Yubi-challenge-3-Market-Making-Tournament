@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools==83.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yubi-adversarial-mm"
+version = "1.0.0"
+description = "Yubi Engineering Campus Challenge — Problem 3: Adversarial Market-Making Agent & Live Tournament Arena"
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "numpy==1.26.4",
+    "scipy==1.15.3",
+    "pandas==2.3.3",
+    "sortedcontainers==2.4.0",
+    "starlette==1.6.0",
+    "uvicorn==0.52.4",
+    "websockets==16.1.1",
+    "rich==15.0.0",
+    "click==8.5.0",
+    "httpx==0.28.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.3.5",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-v"
+

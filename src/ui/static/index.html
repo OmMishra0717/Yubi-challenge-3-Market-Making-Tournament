@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yubi Market-Making Challenge — Live Adversarial Arena</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --panel: #121826;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      line-height: 1.4;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 14px;
+    }
+    .brand h1 { font-size: 18px; font-weight: 700; color: #fff; }
+    .brand p { font-size: 12px; color: var(--muted); }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    select, button {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button.primary { background: #0284c7; border-color: #38bdf8; font-weight: 600; }
+    button.primary:hover { background: #0369a1; }
+    button.danger { background: #991b1b; border-color: #ef4444; }
+    .badge {
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1.6fr 0.95fr;
+      gap: 14px;
+    }
+    @media (max-width: 1200px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 7px 6px; text-align: right; border-bottom: 1px solid var(--border); }
+    th:nth-child(1), td:nth-child(1), th:nth-child(2), td:nth-child(2) { text-align: left; }
+    th { color: var(--muted); font-weight: 600; font-size: 11px; }
+    tr.ours { background: rgba(56, 189, 248, 0.1); }
+    .pos { color: var(--green); font-weight: 600; }
+    .neg { color: var(--red); font-weight: 600; }
+    canvas {
+      width: 100%;
+      height: 230px;
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .gauge-row { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+    .gauge-label { display: flex; justify-content: space-between; color: var(--muted); }
+    .bar-bg {
+      height: 8px;
+      background: #0f172a;
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .bar-fill { height: 100%; width: 0%; transition: width 0.08s linear; }
+    .book-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; }
+    .book-side { background: #090d16; padding: 8px; border-radius: 6px; border: 1px solid var(--border); }
+    .book-row { display: flex; justify-content: space-between; padding: 2px 0; }
+    .status-strip {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .status-strip span strong { color: #fff; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Yubi Market-Making Challenge — Adversarial Live Arena</h1>
+      <p>Problem 3 & Bonus Track: Real-Time Head-to-Head CLOB Tournament & Toxicity Defense</p>
+    </div>
+    <div class="controls">
+      <select id="scenarioSelect"></select>
+      <select id="speedSelect">
+        <option value="25">Live (25ms/step)</option>
+        <option value="5">Turbo (5ms/step)</option>
+        <option value="60">Inspect (60ms/step)</option>
+      </select>
+      <button class="primary" id="startBtn">Start Live Round</button>
+      <button class="primary" id="champBtn" style="background:#7c3aed;border-color:#a855f7;">6-Round Championship</button>
+      <button id="exportBtn">Export JSON</button>
+      <button class="danger" id="stopBtn">Stop</button>
+      <span class="badge" id="invariantBadge">INVARIANT: EXACT</span>
+    </div>
+  </header>
+
+  <div class="card" style="margin-bottom: 14px; padding: 10px 16px;">
+    <div class="status-strip">
+      <span>Step: <strong id="stepLabel">0 / 0</strong></span>
+      <span>Regime: <strong id="regimeLabel">IDLE</strong></span>
+      <span>Fundamental S<sub>t</sub>: <strong id="fairLabel">-</strong></span>
+      <span>Market BBO: <strong id="bboLabel">-</strong></span>
+      <span>AAMM Mode: <strong id="modeLabel">-</strong></span>
+      <span>AAMM Quotes: <strong id="quoteLabel">-</strong></span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="card-header">
+        <span>Real-Time Tournament Leaderboard</span>
+        <span id="winnerBadge" class="badge">READY</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Agent</th>
+            <th>PnL ($)</th>
+            <th>Inv</th>
+            <th>Fills</th>
+            <th>Bid / Ask</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboardBody"></tbody>
+      </table>
+      <div class="card-header" style="margin-top:8px;"><span>Championship Cumulative Standings</span></div>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Agent</th>
+            <th>Pts</th>
+            <th>Wins</th>
+            <th>Total PnL</th>
+          </tr>
+        </thead>
+        <tbody id="champBody"><tr><td colspan="5" style="text-align:center;color:var(--muted);">Run 6-Round Championship to score cumulative points</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span>Price, Kalman Fair Value & Quote Envelope</span></div>
+      <canvas id="priceCanvas" width="700" height="240"></canvas>
+      <div class="card-header" style="margin-top: 4px;"><span>Head-to-Head Cumulative PnL ($)</span></div>
+      <canvas id="pnlCanvas" width="700" height="240"></canvas>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span>AAMM Microstructure Toxicity Defense</span></div>
+      <div class="gauge-row">
+        <div class="gauge-label"><span>VPIN (Toxic Flow)</span><span id="vpinVal">0.00</span></div>
+        <div class="bar-bg"><div id="vpinBar" class="bar-fill" style="background: var(--amber);"></div></div>
+      </div>
+      <div class="gauge-row">
+        <div class="gauge-label"><span>Buy-Side Toxicity (Ask Threat)</span><span id="buyToxVal">0.00</span></div>
+        <div class="bar-bg"><div id="buyToxBar" class="bar-fill" style="background: var(--red);"></div></div>
+      </div>
+      <div class="gauge-row">
+        <div class="gauge-label"><span>Sell-Side Toxicity (Bid Threat)</span><span id="sellToxVal">0.00</span></div>
+        <div class="bar-bg"><div id="sellToxBar" class="bar-fill" style="background: var(--purple);"></div></div>
+      </div>
+      <div class="gauge-row">
+        <div class="gauge-label"><span>Spoof / Layering Alert</span><span id="spoofVal">0.00</span></div>
+        <div class="bar-bg"><div id="spoofBar" class="bar-fill" style="background: var(--accent);"></div></div>
+      </div>
+      <div class="gauge-row">
+        <div class="gauge-label"><span>Realized Adverse Selection</span><span id="asVal">0.00</span></div>
+        <div class="bar-bg"><div id="asBar" class="bar-fill" style="background: #fb7185;"></div></div>
+      </div>
+
+      <div class="card-header" style="margin-top: 8px;"><span>L2 Order Book Depth</span></div>
+      <div class="book-grid">
+        <div class="book-side">
+          <div style="color: var(--green); font-weight: 700; margin-bottom: 4px;">BIDS</div>
+          <div id="bidsBook"></div>
+        </div>
+        <div class="book-side">
+          <div style="color: var(--red); font-weight: 700; margin-bottom: 4px;">ASKS</div>
+          <div id="asksBook"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let ws = null;
+    const priceHistory = [];
+    const pnlHistories = {};
+    const AGENT_COLORS = {
+      aamm: "#38bdf8",
+      vanilla_as: "#22c55e",
+      inv_skew: "#f59e0b",
+      obi_momentum: "#a855f7",
+      naive_sym: "#94a3b8",
+      undercutter: "#ef4444"
+    };
+
+    async function loadScenarios() {
+      const res = await fetch("/api/scenarios");
+      const data = await res.json();
+      const sel = document.getElementById("scenarioSelect");
+      data.scenarios.forEach(sc => {
+        const opt = document.createElement("option");
+        opt.value = sc.name;
+        opt.textContent = sc.title;
+        if (sc.name === "mixed_adversarial_live") opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    function setBar(id, val, maxVal) {
+      const pct = Math.max(0, Math.min(100, (val / maxVal) * 100));
+      document.getElementById(id).style.width = pct.toFixed(1) + "%";
+    }
+
+    function drawPriceChart() {
+      const canvas = document.getElementById("priceCanvas");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      if (priceHistory.length < 2) return;
+
+      const slice = priceHistory.slice(-160);
+      let minP = Infinity, maxP = -Infinity;
+      for (const p of slice) {
+        [p.fair, p.kalman, p.bid, p.ask].forEach(v => {
+          if (v !== null && v !== undefined) {
+            minP = Math.min(minP, v);
+            maxP = Math.max(maxP, v);
+          }
+        });
+      }
+      const pad = Math.max(0.05, (maxP - minP) * 0.12);
+      minP -= pad; maxP += pad;
+      const toY = v => h - 14 - ((v - minP) / Math.max(1e-6, maxP - minP)) * (h - 28);
+      const toX = i => 10 + (i / (slice.length - 1)) * (w - 20);
+
+      const drawSeries = (key, color, width, dash = []) => {
+        ctx.beginPath();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.setLineDash(dash);
+        let started = false;
+        slice.forEach((p, i) => {
+          const val = p[key];
+          if (val === null || val === undefined) { started = false; return; }
+          const x = toX(i), y = toY(val);
+          if (!started) { ctx.moveTo(x, y); started = true; }
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.setLineDash([]);
+      };
+
+      drawSeries("bid", "rgba(34,197,94,0.7)", 1.3, [3, 3]);
+      drawSeries("ask", "rgba(239,68,68,0.7)", 1.3, [3, 3]);
+      drawSeries("fair", "#94a3b8", 1.8);
+      drawSeries("kalman", "#38bdf8", 2.0);
+    }
+
+    function drawPnlChart() {
+      const canvas = document.getElementById("pnlCanvas");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const keys = Object.keys(pnlHistories);
+      if (keys.length === 0) return;
+      let minV = 0, maxV = 10, len = 0;
+      for (const k of keys) {
+        const arr = pnlHistories[k];
+        len = Math.max(len, arr.length);
+        for (const v of arr) { minV = Math.min(minV, v); maxV = Math.max(maxV, v); }
+      }
+      if (len < 2) return;
+      const pad = Math.max(5, (maxV - minV) * 0.1);
+      minV -= pad; maxV += pad;
+
+      const toY = v => h - 14 - ((v - minV) / Math.max(1e-6, maxV - minV)) * (h - 28);
+      const toX = i => 10 + (i / (len - 1)) * (w - 20);
+
+      // Zero line
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(10, toY(0));
+      ctx.lineTo(w - 10, toY(0));
+      ctx.stroke();
+
+      for (const k of keys) {
+        const arr = pnlHistories[k];
+        ctx.beginPath();
+        ctx.strokeStyle = AGENT_COLORS[k] || "#fff";
+        ctx.lineWidth = k === "aamm" ? 2.6 : 1.4;
+        arr.forEach((v, i) => {
+          const x = toX(i), y = toY(v);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+    }
+
+    function renderFrame(f) {
+      document.getElementById("stepLabel").textContent = `${f.step} / ${f.total_steps}`;
+      document.getElementById("regimeLabel").textContent = f.regime;
+      document.getElementById("fairLabel").textContent = `$${f.fundamental_price.toFixed(2)}`;
+      document.getElementById("bboLabel").textContent =
+        `${f.best_bid ? f.best_bid.toFixed(2) : "-"} / ${f.best_ask ? f.best_ask.toFixed(2) : "-"}`;
+
+      const tbody = document.getElementById("leaderboardBody");
+      tbody.innerHTML = "";
+      f.leaderboard.forEach((r, idx) => {
+        if (!pnlHistories[r.agent_id]) pnlHistories[r.agent_id] = [];
+        pnlHistories[r.agent_id].push(r.pnl_dollars);
+        if (r.agent_id === "aamm") {
+          document.getElementById("modeLabel").textContent = r.reason;
+        }
+        const tr = document.createElement("tr");
+        if (r.agent_id === "aamm") tr.className = "ours";
+        const cls = r.pnl_dollars >= 0 ? "pos" : "neg";
+        const qStr = `${r.bid ? r.bid.toFixed(2) : "-"} / ${r.ask ? r.ask.toFixed(2) : "-"}`;
+        tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td>${r.display_name}</td>
+          <td class="${cls}">${r.pnl_dollars >= 0 ? "+" : ""}${r.pnl_dollars.toFixed(2)}</td>
+          <td>${r.inventory}</td>
+          <td>${r.fills}</td>
+          <td>${qStr}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const tel = f.aamm_telemetry || {};
+      const q = f.aamm_quotes || {};
+      document.getElementById("quoteLabel").textContent =
+        `${q.bid_price ? q.bid_price.toFixed(2) : "NONE"}(${q.bid_qty}) / ${q.ask_price ? q.ask_price.toFixed(2) : "NONE"}(${q.ask_qty})`;
+
+      const vpin = tel.vpin || 0;
+      const bt = tel.buy_tox || 0;
+      const st = tel.sell_tox || 0;
+      const sp = Math.max(tel.spoof_bid || 0, tel.spoof_ask || 0);
+      const as = Math.max(tel.as_bid || 0, tel.as_ask || 0);
+      document.getElementById("vpinVal").textContent = vpin.toFixed(2);
+      document.getElementById("buyToxVal").textContent = bt.toFixed(2);
+      document.getElementById("sellToxVal").textContent = st.toFixed(2);
+      document.getElementById("spoofVal").textContent = sp.toFixed(2);
+      document.getElementById("asVal").textContent = as.toFixed(2);
+
+      setBar("vpinBar", vpin, 1.0);
+      setBar("buyToxBar", bt, 2.0);
+      setBar("sellToxBar", st, 2.0);
+      setBar("spoofBar", sp, 1.0);
+      setBar("asBar", as, 1.5);
+
+      document.getElementById("bidsBook").innerHTML = f.bids
+        .map(b => `<div class="book-row"><span>${b.price.toFixed(2)}</span><span>${b.qty}</span></div>`)
+        .join("");
+      document.getElementById("asksBook").innerHTML = f.asks
+        .map(a => `<div class="book-row"><span>${a.price.toFixed(2)}</span><span>${a.qty}</span></div>`)
+        .join("");
+
+      priceHistory.push({
+        fair: f.fundamental_price,
+        kalman: tel.fair_ticks ? tel.fair_ticks * 0.01 : null,
+        bid: q.bid_price,
+        ask: q.ask_price
+      });
+      drawPriceChart();
+      drawPnlChart();
+    }
+
+    document.getElementById("startBtn").onclick = () => {
+      if (ws) { ws.close(); ws = null; }
+      priceHistory.length = 0;
+      for (const k of Object.keys(pnlHistories)) delete pnlHistories[k];
+
+      const sc = document.getElementById("scenarioSelect").value;
+      const speed = document.getElementById("speedSelect").value;
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      document.getElementById("winnerBadge").textContent = "LIVE";
+
+      ws = new WebSocket(`${proto}//${location.host}/ws/tournament/${sc}?speed_ms=${speed}`);
+      ws.onmessage = evt => {
+        const msg = JSON.parse(evt.data);
+        if (msg.type === "step") {
+          renderFrame(msg.frame);
+        } else if (msg.type === "complete") {
+          const top = msg.result.leaderboard[0];
+          document.getElementById("winnerBadge").textContent = `WINNER: ${top.display_name}`;
+        }
+      };
+    };
+
+    document.getElementById("champBtn").onclick = () => {
+      if (ws) { ws.close(); ws = null; }
+      priceHistory.length = 0;
+      for (const k of Object.keys(pnlHistories)) delete pnlHistories[k];
+
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      document.getElementById("winnerBadge").textContent = "CHAMPIONSHIP LIVE";
+      ws = new WebSocket(`${proto}//${location.host}/ws/championship?speed_ms=4`);
+      ws.onmessage = evt => {
+        const msg = JSON.parse(evt.data);
+        if (msg.type === "step") {
+          if (msg.frame.step <= 4) {
+            priceHistory.length = 0;
+            for (const k of Object.keys(pnlHistories)) delete pnlHistories[k];
+          }
+          renderFrame(msg.frame);
+          document.getElementById("regimeLabel").textContent = `R${msg.round}/${msg.total_rounds}: ${msg.frame.regime}`;
+        } else if (msg.type === "round_complete") {
+          const tbody = document.getElementById("champBody");
+          tbody.innerHTML = "";
+          msg.standings.forEach((s, idx) => {
+            const tr = document.createElement("tr");
+            if (s.agent_id === "aamm") tr.className = "ours";
+            const cls = s.cumulative_pnl >= 0 ? "pos" : "neg";
+            tr.innerHTML = `<td>${idx + 1}</td><td>${s.display_name}</td><td>${s.points}</td><td>${s.wins}</td><td class="${cls}">${s.cumulative_pnl >= 0 ? "+" : ""}${s.cumulative_pnl.toFixed(2)}</td>`;
+            tbody.appendChild(tr);
+          });
+        } else if (msg.type === "championship_complete") {
+          document.getElementById("winnerBadge").textContent = "CHAMPIONSHIP COMPLETE";
+        }
+      };
+    };
+
+    document.getElementById("exportBtn").onclick = () => {
+      const sc = document.getElementById("scenarioSelect").value;
+      window.open(`/api/export/${sc}`, "_blank");
+    };
+
+    document.getElementById("stopBtn").onclick = () => {
+      if (ws) { ws.close(); ws = null; }
+      document.getElementById("winnerBadge").textContent = "STOPPED";
+    };
+
+    loadScenarios();
+  </script>
+</body>
+</html>
+
